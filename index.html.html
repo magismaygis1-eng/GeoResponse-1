@@ -1,0 +1,1354 @@
+cat > /home/claude/geo_v3.html << 'ENDOFFILE'
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>منصة الاستجابة الجغرافية المتكاملة</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@8.2.0/ol.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/ol@8.2.0/dist/ol.js"></script>
+<style>
+:root{
+  --bg:#060b14;--panel:rgba(8,14,26,.97);--card:rgba(255,255,255,.038);--card2:rgba(255,255,255,.065);
+  --border:rgba(255,255,255,.07);--glow:rgba(59,130,246,.35);
+  --blue:#2563eb;--blue2:#3b82f6;--cyan:#06b6d4;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;--violet:#a78bfa;--pink:#ec4899;
+  --t1:#f1f5f9;--t2:#94a3b8;--t3:#475569;
+  --r:12px;--rl:20px;
+}
+*,*::before,*::after{box-sizing:border-box;font-family:'IBM Plex Sans Arabic',sans-serif;margin:0;padding:0;}
+html,body{width:100%;height:100%;background:var(--bg);color:var(--t1);overflow:hidden;}
+#map{position:absolute;inset:0;z-index:1;}
+
+/* ═══ GLASS BASE ═══ */
+.g{position:absolute;z-index:50;background:var(--panel);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--border);border-radius:var(--rl);box-shadow:0 20px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.055);}
+
+/* ═══ TOP BAR ═══ */
+.topbar{top:13px;left:13px;right:13px;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:12px;}
+.brand{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.brand-name{font-size:16px;font-weight:700;letter-spacing:-.5px;background:linear-gradient(135deg,#3b82f6,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.brand-sub{font-size:10px;color:var(--t3);-webkit-text-fill-color:var(--t3);}
+
+/* stats */
+.kpis{display:flex;gap:4px;background:rgba(0,0,0,.3);padding:5px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.04);}
+.kpi{display:flex;flex-direction:column;align-items:center;padding:0 9px;gap:1px;}
+.kpi+.kpi{border-right:1px solid var(--border);}
+.kv{font-size:17px;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1;transition:all .3s;}
+.kl{font-size:9px;color:var(--t2);}
+
+/* top btns */
+.tbns{display:flex;gap:5px;align-items:center;}
+
+/* ═══ BUTTONS ═══ */
+.b{background:var(--card);border:1px solid var(--border);color:var(--t1);padding:7px 13px;border-radius:var(--r);cursor:pointer;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:all .17s;white-space:nowrap;line-height:1.2;}
+.b:hover{background:var(--card2);border-color:var(--glow);transform:translateY(-1px);}
+.b.on{background:var(--blue);border-color:var(--blue2);box-shadow:0 0 14px rgba(37,99,235,.45);}
+.b.red{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3);color:var(--red);}
+.b.red:hover{background:rgba(239,68,68,.2);}
+.b.grn{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.3);color:var(--green);}
+.b.grn:hover{background:rgba(34,197,94,.2);}
+.b.cyn{background:rgba(6,182,212,.1);border-color:rgba(6,182,212,.3);color:var(--cyan);}
+.b.amb{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:var(--amber);}
+.b.vio{background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.3);color:var(--violet);}
+.b.sm{padding:4px 9px;font-size:11px;border-radius:8px;}
+.b.ico{width:42px;height:42px;padding:0;justify-content:center;border-radius:50%;font-size:18px;}
+
+/* ═══ TABS (left panel) ═══ */
+.side{top:85px;right:13px;width:345px;max-height:calc(100vh - 108px);display:flex;flex-direction:column;padding:0;overflow:hidden;transition:transform .3s cubic-bezier(.4,0,.2,1);}
+.side.off{transform:translateX(365px);}
+
+.tab-bar{display:flex;border-bottom:1px solid var(--border);padding:0 4px;flex-shrink:0;}
+.tab{flex:1;padding:11px 4px;font-size:11.5px;font-weight:600;color:var(--t3);cursor:pointer;text-align:center;border-bottom:2px solid transparent;transition:all .2s;letter-spacing:.3px;}
+.tab:hover{color:var(--t2);}
+.tab.on{color:var(--cyan);border-bottom-color:var(--cyan);}
+
+.tab-content{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px;}
+.tab-content::-webkit-scrollbar{width:4px;}
+.tab-content::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:10px;}
+.tab-pane{display:none;flex-direction:column;gap:11px;}
+.tab-pane.on{display:flex;}
+
+.sec-t{font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--cyan);display:flex;align-items:center;gap:6px;padding-bottom:4px;}
+.sec-t::before{content:'';width:3px;height:14px;background:var(--cyan);border-radius:3px;flex-shrink:0;}
+.sep{border-top:1px solid var(--border);margin:0;}
+
+/* tool grid */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.tb{background:var(--card);border:1px solid var(--border);color:var(--t1);padding:10px 8px;border-radius:var(--r);cursor:pointer;font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .17s;text-align:center;}
+.tb:hover{background:var(--card2);border-color:var(--glow);}
+.tb.on{background:var(--blue);border-color:var(--blue2);box-shadow:0 0 10px rgba(37,99,235,.4);}
+.tb.c{border-color:rgba(6,182,212,.4);background:rgba(6,182,212,.07);}
+.tb.c.on{background:var(--cyan);border-color:var(--cyan);color:#000;}
+.tb.a{border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.07);}
+.tb.a.on{background:var(--amber);border-color:var(--amber);color:#000;}
+
+/* fields */
+.lbl{font-size:10.5px;color:var(--t2);margin-bottom:3px;display:block;}
+.inp{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border);color:var(--t1);padding:8px 12px;border-radius:var(--r);font-size:12.5px;outline:none;transition:border-color .15s;}
+.inp:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(59,130,246,.1);}
+.inp option{background:#0c1422;}
+.fg{display:flex;flex-direction:column;gap:3px;}
+
+/* status pills */
+.spills{display:flex;gap:5px;flex-wrap:wrap;}
+.sp{padding:5px 11px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--t2);transition:all .15s;}
+.sp:hover{background:var(--card2);}
+.sp.on[data-v="سليم"],.sp.on[data-v="مفتوح"]{background:rgba(34,197,94,.15);border-color:var(--green);color:var(--green);}
+.sp.on[data-v="متضرر"]{background:rgba(245,158,11,.15);border-color:var(--amber);color:var(--amber);}
+.sp.on[data-v="مدمر"],.sp.on[data-v="مغلق"]{background:rgba(239,68,68,.15);border-color:var(--red);color:var(--red);}
+.sp.on[data-v="تحت الإنشاء"]{background:rgba(167,139,250,.15);border-color:var(--violet);color:var(--violet);}
+
+/* stats detail */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.scard{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:var(--r);padding:9px 11px;display:flex;align-items:center;gap:9px;transition:border-color .2s;}
+.scard:hover{border-color:var(--glow);}
+.scard-v{font-size:18px;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1;}
+.scard-l{font-size:10px;color:var(--t2);margin-top:2px;}
+
+/* progress bar */
+.pbar{height:5px;background:rgba(255,255,255,.07);border-radius:10px;overflow:hidden;margin-top:4px;}
+.pbar-fill{height:100%;border-radius:10px;transition:width .6s ease;}
+
+/* legend */
+.legend{display:flex;gap:8px;flex-wrap:wrap;}
+.leg{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--t2);}
+.dot{width:8px;height:8px;border-radius:50%;}
+
+/* search */
+.srch{display:flex;gap:6px;align-items:center;}
+.srch-inp{flex:1;background:rgba(0,0,0,.3);border:1px solid var(--border);color:var(--t1);padding:8px 12px;border-radius:var(--r);font-size:12px;outline:none;}
+.srch-inp:focus{border-color:var(--blue2);}
+
+/* ═══ BOTTOM PANEL ═══ */
+.bpanel{bottom:13px;left:13px;width:calc(100% - 382px);max-height:265px;display:flex;flex-direction:column;padding:13px;gap:9px;transition:transform .3s cubic-bezier(.4,0,.2,1),width .3s;}
+.bpanel.off{transform:translateY(245px);}
+.bpanel.wide{width:calc(100% - 26px);}
+
+.bphdr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;}
+.bpt{font-size:11.5px;font-weight:700;color:var(--green);display:flex;align-items:center;gap:6px;}
+.bpt::before{content:'';width:3px;height:14px;background:var(--green);border-radius:3px;}
+
+.twrap{overflow:auto;flex:1;}
+.twrap::-webkit-scrollbar{width:4px;height:4px;}
+.twrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:10px;}
+table.dt{width:100%;border-collapse:collapse;font-size:12px;text-align:right;}
+table.dt thead{background:rgba(255,255,255,.03);position:sticky;top:0;z-index:5;}
+table.dt th{padding:8px 10px;border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap;}
+table.dt td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.03);color:var(--t2);}
+table.dt tr:hover td{background:rgba(255,255,255,.025);color:var(--t1);cursor:pointer;}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:600;}
+.chip.ok{background:rgba(34,197,94,.14);color:var(--green);}
+.chip.w{background:rgba(245,158,11,.14);color:var(--amber);}
+.chip.bad{background:rgba(239,68,68,.14);color:var(--red);}
+.chip.op{background:rgba(6,182,212,.14);color:var(--cyan);}
+.chip.gy{background:rgba(148,163,184,.14);color:var(--t2);}
+.chip.vio{background:rgba(167,139,250,.14);color:var(--violet);}
+.actb{display:flex;gap:3px;justify-content:center;}
+
+/* ═══ MODAL ═══ */
+.bk{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1800;display:none;backdrop-filter:blur(5px);}
+.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.97);z-index:1900;background:var(--panel);border:1px solid var(--blue2);border-radius:var(--rl);padding:22px;width:440px;max-width:95vw;max-height:88vh;overflow-y:auto;display:none;flex-direction:column;gap:12px;box-shadow:0 30px 70px rgba(0,0,0,.7),0 0 0 1px rgba(59,130,246,.2);backdrop-filter:blur(24px);}
+.modal.show{display:flex;transform:translate(-50%,-50%) scale(1);animation:mIn .2s ease;}
+@keyframes mIn{from{opacity:0;transform:translate(-50%,-48%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.modal::-webkit-scrollbar{width:4px;}
+.modal::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:10px;}
+.mtit{font-size:14px;font-weight:700;color:var(--cyan);display:flex;align-items:center;gap:7px;}
+.mtit::before{content:'';width:3px;height:16px;background:var(--cyan);border-radius:3px;}
+.mfooter{display:flex;gap:8px;margin-top:4px;}
+
+/* Detail Modal */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.drow{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:var(--r);padding:9px 12px;}
+.drow-l{font-size:10px;color:var(--t3);margin-bottom:3px;}
+.drow-v{font-size:13px;font-weight:600;color:var(--t1);}
+.drow.full{grid-column:1/-1;}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px;}
+.photo-slot{aspect-ratio:1;background:rgba(0,0,0,.3);border:1px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:22px;transition:all .2s;overflow:hidden;}
+.photo-slot:hover{border-color:var(--blue2);background:rgba(59,130,246,.07);}
+.photo-slot img{width:100%;height:100%;object-fit:cover;border-radius:8px;}
+
+/* ═══ TOAST ═══ */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2100;background:rgba(8,14,26,.97);border:1px solid rgba(59,130,246,.4);padding:9px 20px;border-radius:30px;font-size:13px;font-weight:500;display:none;align-items:center;gap:9px;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.6);animation:tIn .25s ease;}
+@keyframes tIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* ═══ MEASURE TIP ═══ */
+#mtip{position:absolute;z-index:200;display:none;background:rgba(6,9,18,.93);border:1px solid var(--cyan);padding:5px 11px;border-radius:8px;font-size:12px;color:#fff;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.5);white-space:nowrap;font-family:'JetBrains Mono',monospace;}
+
+/* ═══ MAP LABEL ═══ */
+.ml{background:rgba(6,9,18,.9);border:1px solid rgba(56,189,248,.45);padding:3px 8px;border-radius:6px;font-size:11px;color:#fff;white-space:nowrap;font-weight:500;pointer-events:none;box-shadow:0 4px 10px rgba(0,0,0,.4);}
+
+/* ═══ MODE INDICATOR ═══ */
+#mode-ind{position:absolute;top:85px;left:13px;z-index:60;background:var(--panel);border:1px solid var(--blue2);padding:7px 15px;border-radius:30px;font-size:12.5px;font-weight:600;color:var(--blue2);display:none;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(37,99,235,.3);animation:pg 2s infinite;}
+#mode-ind.on{display:flex;}
+@keyframes pg{0%,100%{box-shadow:0 4px 16px rgba(37,99,235,.3)}50%{box-shadow:0 4px 24px rgba(37,99,235,.55)}}
+.blink{width:8px;height:8px;border-radius:50%;background:var(--blue2);animation:bk 1s infinite;}
+@keyframes bk{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ═══ MINI MAP POPUP (feature click) ═══ */
+.fpop{position:absolute;z-index:150;min-width:200px;max-width:260px;background:var(--panel);border:1px solid var(--blue2);border-radius:var(--r);padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.6);display:none;}
+.fpop-title{font-size:13px;font-weight:700;color:var(--t1);margin-bottom:8px;}
+.fpop-row{display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.fpop-row:last-child{border:none;}
+.fpop-k{color:var(--t3);}
+.fpop-v{color:var(--t1);font-weight:500;}
+.fpop-close{position:absolute;top:8px;left:8px;background:none;border:none;color:var(--t3);cursor:pointer;font-size:16px;}
+
+/* ═══ FOLD BTNS ═══ */
+.fb{position:absolute;z-index:60;background:var(--panel);border:1px solid var(--border);color:var(--t2);border-radius:50%;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .2s;box-shadow:0 4px 12px rgba(0,0,0,.4);}
+.fb:hover{background:var(--card2);color:var(--t1);border-color:var(--glow);}
+
+/* GPS btn */
+#gpsbtn{position:absolute;bottom:292px;right:13px;z-index:60;width:42px;height:42px;}
+
+/* ═══ HISTORY PANEL ═══ */
+.hist-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:9px 12px;display:flex;align-items:flex-start;gap:9px;transition:border-color .2s;cursor:pointer;}
+.hist-item:hover{border-color:var(--glow);}
+.hist-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+.hist-info{flex:1;min-width:0;}
+.hist-name{font-size:12.5px;font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hist-meta{font-size:10.5px;color:var(--t3);margin-top:2px;}
+.hist-badge{flex-shrink:0;}
+
+/* ═══ REPORT PANEL ═══ */
+.rpt-bar{display:flex;gap:8px;margin-bottom:4px;}
+.rpt-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px;flex:1;text-align:center;}
+.rpt-val{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1;}
+.rpt-lbl{font-size:10px;color:var(--t2);margin-top:3px;}
+
+/* ═══ LOCATION PULSE ═══ */
+.locpulse{width:14px;height:14px;border-radius:50%;background:rgba(37,99,235,.85);box-shadow:0 0 0 4px rgba(37,99,235,.25),0 0 0 8px rgba(37,99,235,.1);animation:lp 2s infinite;}
+@keyframes lp{0%,100%{box-shadow:0 0 0 4px rgba(37,99,235,.25),0 0 0 8px rgba(37,99,235,.1)}50%{box-shadow:0 0 0 7px rgba(37,99,235,.18),0 0 0 14px rgba(37,99,235,.06)}}
+
+/* ═══ SEARCH RESULTS ═══ */
+.geo-results{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);margin-top:4px;overflow:hidden;display:none;}
+.geo-result{padding:9px 12px;font-size:12px;color:var(--t2);cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s;}
+.geo-result:last-child{border:none;}
+.geo-result:hover{background:var(--card2);color:var(--t1);}
+
+/* ═══ ANIMATIONS ═══ */
+.g{animation:fu .4s ease;}
+@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.kv{animation:none;}
+
+/* ═══ CONFIRM DIALOG ═══ */
+.confirm-modal{width:360px;}
+.confirm-msg{font-size:13px;color:var(--t2);line-height:1.6;}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<!-- GPS btn -->
+<button class="b ico g" id="gpsbtn" onclick="locateUser()" title="تحديد موقعي الحالي">🎯</button>
+
+<!-- Mode indicator -->
+<div id="mode-ind"><div class="blink"></div><span id="mode-lbl">وضع الرسم</span><button onclick="activateMode('None')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:17px;line-height:1;margin-right:6px;">✕</button></div>
+
+<!-- Fold buttons -->
+<button class="fb" id="fr" style="top:85px;right:370px;" onclick="toggleRight()">▶</button>
+<button class="fb" id="fb2" style="bottom:228px;left:13px;" onclick="toggleBottom()">▼</button>
+
+<!-- Feature popup on map click -->
+<div class="fpop g" id="fpop">
+  <button class="fpop-close" onclick="closeFpop()">✕</button>
+  <div class="fpop-title" id="fpop-title"></div>
+  <div id="fpop-body"></div>
+  <div style="display:flex;gap:5px;margin-top:8px;">
+    <button class="b sm cyn" onclick="fpopZoom()" style="flex:1;justify-content:center;">🎯 تكبير</button>
+    <button class="b sm" onclick="fpopEdit()" style="flex:1;justify-content:center;">✏️ تعديل</button>
+    <button class="b sm red" onclick="fpopDelete()" style="flex:1;justify-content:center;">🗑 حذف</button>
+  </div>
+</div>
+
+<!-- ═══ TOP BAR ═══ -->
+<header class="g topbar">
+  <div class="brand">
+    <span style="font-size:22px;">🌐</span>
+    <div><div class="brand-name">GeoResponse Pro <span style="font-size:10px;font-weight:400;color:var(--t3);-webkit-text-fill-color:var(--t3);">v3</span></div><div class="brand-sub">إعداد وتطوير: محمود فرحات (120201569)</div></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span class="kv" id="k0" style="color:var(--blue2)">0</span><span class="kl">المعالم</span></div>
+    <div class="kpi"><span class="kv" id="k1" style="color:var(--red)">0</span><span class="kl">أضرار</span></div>
+    <div class="kpi"><span class="kv" id="k2" style="color:var(--cyan)">0</span><span class="kl">مباني</span></div>
+    <div class="kpi"><span class="kv" id="k3" style="color:var(--amber)">0</span><span class="kl">طرق</span></div>
+    <div class="kpi"><span class="kv" id="k4" style="color:var(--green)">0%</span><span class="kl">نسبة الأضرار</span></div>
+  </div>
+  <div class="tbns">
+    <button class="b on" id="bl-osm" onclick="setLayer('osm')">🗺 شوارع</button>
+    <button class="b" id="bl-sat" onclick="setLayer('sat')">🛰 أقمار</button>
+    <button class="b" id="bl-topo" onclick="setLayer('topo')">🏔 طبوغرافي</button>
+    <button class="b" onclick="captureSnap()">📸 لقطة</button>
+    <button class="b red" onclick="confirmClearAll()">🗑 مسح الكل</button>
+  </div>
+</header>
+
+<!-- ═══ SIDE PANEL (TABS) ═══ -->
+<div class="g side" id="sidePanel">
+  <div class="tab-bar">
+    <div class="tab on" data-tab="tools" onclick="switchTab('tools')">🛠 الأدوات</div>
+    <div class="tab" data-tab="stats" onclick="switchTab('stats')">📊 الإحصاء</div>
+    <div class="tab" data-tab="search" onclick="switchTab('search')">🔍 البحث</div>
+    <div class="tab" data-tab="data" onclick="switchTab('data')">💾 البيانات</div>
+  </div>
+  <div class="tab-content">
+
+    <!-- TAB: TOOLS -->
+    <div class="tab-pane on" id="tp-tools">
+      <div class="sec-t">أدوات القياس الميداني</div>
+      <div class="tgrid">
+        <button class="tb" id="tb-pt" onclick="activateMode('Point')">📍 عقدة ضرر</button>
+        <button class="tb" id="tb-mod" onclick="activateMode('Modify')">⬈ تعديل هندسي</button>
+        <button class="tb" id="tb-ln" onclick="activateMode('Line')">📏 قياس مسافة</button>
+        <button class="tb" id="tb-pl" onclick="activateMode('Poly')">📐 قياس مساحة</button>
+      </div>
+      <hr class="sep">
+      <div class="sec-t">رسم وتوثيق المعالم</div>
+      <div class="tgrid">
+        <button class="tb c" id="tb-bld" onclick="activateMode('Building')">🏢 رسم مبنى</button>
+        <button class="tb a" id="tb-rd" onclick="activateMode('Road')">🛣 رسم طريق</button>
+        <button class="tb" id="tb-inf" onclick="activateMode('Infra')">🏗 بنية تحتية</button>
+        <button class="tb" id="tb-area" onclick="activateMode('Zone')">📌 رسم منطقة</button>
+      </div>
+      <hr class="sep">
+      <div class="sec-t">دليل الألوان</div>
+      <div class="legend">
+        <div class="leg"><span class="dot" style="background:var(--green)"></span>سليم</div>
+        <div class="leg"><span class="dot" style="background:var(--amber)"></span>متضرر</div>
+        <div class="leg"><span class="dot" style="background:var(--red)"></span>مدمر</div>
+        <div class="leg"><span class="dot" style="background:var(--cyan)"></span>طريق مفتوح</div>
+        <div class="leg"><span class="dot" style="background:var(--violet)"></span>قياسات</div>
+        <div class="leg"><span class="dot" style="background:var(--pink)"></span>بنية تحتية</div>
+      </div>
+    </div>
+
+    <!-- TAB: STATS -->
+    <div class="tab-pane" id="tp-stats">
+      <div class="sec-t">ملخص الأضرار</div>
+      <div class="sgrid">
+        <div class="scard"><span style="font-size:18px;">🏢</span><div><div class="scard-v" id="sc-tok" style="color:var(--green)">0</div><div class="scard-l">مبانٍ سليمة</div></div></div>
+        <div class="scard"><span style="font-size:18px;">⚠️</span><div><div class="scard-v" id="sc-tdm" style="color:var(--amber)">0</div><div class="scard-l">مبانٍ متضررة</div></div></div>
+        <div class="scard"><span style="font-size:18px;">💥</span><div><div class="scard-v" id="sc-tds" style="color:var(--red)">0</div><div class="scard-l">مبانٍ مدمرة</div></div></div>
+        <div class="scard"><span style="font-size:18px;">🏗</span><div><div class="scard-v" id="sc-tcon" style="color:var(--violet)">0</div><div class="scard-l">تحت الإنشاء</div></div></div>
+      </div>
+      <hr class="sep">
+      <div class="sec-t">نسب الأضرار البصرية</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin-bottom:4px;"><span>سليم</span><span id="pct-ok">0%</span></div>
+          <div class="pbar"><div class="pbar-fill" id="pb-ok" style="background:var(--green);width:0%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin-bottom:4px;"><span>متضرر</span><span id="pct-dm">0%</span></div>
+          <div class="pbar"><div class="pbar-fill" id="pb-dm" style="background:var(--amber);width:0%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin-bottom:4px;"><span>مدمر</span><span id="pct-ds">0%</span></div>
+          <div class="pbar"><div class="pbar-fill" id="pb-ds" style="background:var(--red);width:0%"></div></div>
+        </div>
+      </div>
+      <hr class="sep">
+      <div class="sec-t">الطرق والبنية التحتية</div>
+      <div class="sgrid">
+        <div class="scard"><span style="font-size:18px;">🛣</span><div><div class="scard-v" id="sc-rlen" style="color:var(--amber)">0م</div><div class="scard-l">إجمالي الطرق</div></div></div>
+        <div class="scard"><span style="font-size:18px;">🔴</span><div><div class="scard-v" id="sc-rcl" style="color:var(--red)">0</div><div class="scard-l">طرق مغلقة</div></div></div>
+        <div class="scard"><span style="font-size:18px;">🏗</span><div><div class="scard-v" id="sc-inf" style="color:var(--pink)">0</div><div class="scard-l">بنية تحتية</div></div></div>
+        <div class="scard"><span style="font-size:18px;">📍</span><div><div class="scard-v" id="sc-dmg" style="color:var(--red)">0</div><div class="scard-l">عقد الضرر</div></div></div>
+      </div>
+    </div>
+
+    <!-- TAB: SEARCH -->
+    <div class="tab-pane" id="tp-search">
+      <div class="sec-t">البحث الجغرافي</div>
+      <div class="fg">
+        <label class="lbl">ابحث بالموقع أو الإحداثيات</label>
+        <div class="srch">
+          <input id="geo-q" class="srch-inp" placeholder="اسم مدينة، حي، شارع..." oninput="debounceGeoSearch(this.value)" onkeydown="if(event.key==='Enter')geoSearch(this.value)">
+          <button class="b sm" onclick="geoSearch(document.getElementById('geo-q').value)">🔍</button>
+        </div>
+        <div class="geo-results" id="geo-results"></div>
+      </div>
+      <hr class="sep">
+      <div class="sec-t">البحث في البيانات</div>
+      <div class="fg">
+        <label class="lbl">فلترة المعالم المحفوظة</label>
+        <input id="feat-q" class="inp" placeholder="اسم معلم، حالة، نوع..." oninput="filterTable(this.value)">
+      </div>
+      <div class="fg" style="margin-top:4px;">
+        <label class="lbl">تصفية حسب النوع</label>
+        <div class="spills" id="type-filter">
+          <div class="sp on" data-v="all" onclick="setTypeFilter(this,'all')">الكل</div>
+          <div class="sp" data-v="building" onclick="setTypeFilter(this,'building')">🏢 مباني</div>
+          <div class="sp" data-v="road" onclick="setTypeFilter(this,'road')">🛣 طرق</div>
+          <div class="sp" data-v="damage_node" onclick="setTypeFilter(this,'damage_node')">📍 أضرار</div>
+          <div class="sp" data-v="infra" onclick="setTypeFilter(this,'infra')">🏗 بنية</div>
+        </div>
+      </div>
+      <hr class="sep">
+      <div class="sec-t">الانتقال بالإحداثيات</div>
+      <div style="display:flex;gap:6px;">
+        <input id="coord-lat" class="inp" style="flex:1;" placeholder="خط العرض">
+        <input id="coord-lng" class="inp" style="flex:1;" placeholder="خط الطول">
+      </div>
+      <button class="b" style="width:100%;justify-content:center;margin-top:4px;" onclick="goToCoords()">📍 الانتقال للإحداثيات</button>
+    </div>
+
+    <!-- TAB: DATA -->
+    <div class="tab-pane" id="tp-data">
+      <div class="sec-t">استيراد البيانات</div>
+      <input type="file" id="imp-geo" accept=".geojson,.json" style="display:none;" onchange="importGeoJSON(event)">
+      <input type="file" id="imp-csv" accept=".csv" style="display:none;" onchange="importCSV(event)">
+      <div class="tgrid">
+        <button class="b cyn" style="justify-content:center;" onclick="document.getElementById('imp-geo').click()">📤 استيراد GeoJSON</button>
+        <button class="b cyn" style="justify-content:center;" onclick="document.getElementById('imp-csv').click()">📤 استيراد CSV</button>
+      </div>
+      <hr class="sep">
+      <div class="sec-t">تصدير البيانات</div>
+      <div class="tgrid">
+        <button class="b grn" style="justify-content:center;" onclick="exportGeoJSON()">📥 GeoJSON</button>
+        <button class="b grn" style="justify-content:center;" onclick="exportCSV()">📊 CSV</button>
+      </div>
+      <button class="b amb" style="width:100%;justify-content:center;margin-top:2px;" onclick="exportReport()">📋 تصدير تقرير HTML</button>
+      <hr class="sep">
+      <div class="sec-t">إدارة البيانات</div>
+      <div style="display:flex;gap:6px;">
+        <button class="b" style="flex:1;justify-content:center;" onclick="undoLastFeature()">↩ تراجع آخر معلم</button>
+        <button class="b red" style="flex:1;justify-content:center;" onclick="confirmClearAll()">🗑 مسح الكل</button>
+      </div>
+      <div style="font-size:11px;color:var(--t3);margin-top:4px;" id="storage-info">—</div>
+    </div>
+
+  </div><!-- end tab-content -->
+</div>
+
+<!-- ═══ BOTTOM TABLE ═══ -->
+<div class="g bpanel" id="bpanel">
+  <div class="bphdr">
+    <div class="bpt">📋 سجل البيانات الجغرافية الميدانية</div>
+    <div style="display:flex;gap:7px;align-items:center;">
+      <input id="tbl-q" class="srch-inp" style="width:210px;padding:6px 11px;" placeholder="🔍 بحث سريع..." oninput="filterTable(this.value)">
+      <button class="b sm grn" onclick="exportCSV()">📊 CSV</button>
+      <button class="b sm" onclick="toggleBottom()">✕</button>
+    </div>
+  </div>
+  <div class="twrap">
+    <table class="dt">
+      <thead><tr>
+        <th>النوع</th><th>الاسم</th><th>الرقم</th><th>المالك</th><th>الحالة</th><th>التفاصيل</th><th>التوقيت</th><th>الإجراءات</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Backdrop -->
+<div class="bk" id="bk" onclick="closeBk()"></div>
+
+<!-- Data Entry Modal -->
+<div class="modal" id="modal">
+  <div class="mtit" id="mtit">توثيق معلم</div>
+  <div id="mform"></div>
+  <div class="mfooter">
+    <button class="b on" style="flex:1;justify-content:center;" onclick="saveModal()">💾 حفظ وإدراج</button>
+    <button class="b red" onclick="cancelModal()">إلغاء</button>
+  </div>
+</div>
+
+<!-- Detail View Modal -->
+<div class="modal" id="detail-modal">
+  <div class="mtit" id="dm-title">تفاصيل المعلم</div>
+  <div id="dm-body"></div>
+  <div class="mfooter">
+    <button class="b cyn" style="flex:1;justify-content:center;" onclick="editFromDetail()">✏️ تعديل البيانات</button>
+    <button class="b red" onclick="deleteFromDetail()">🗑 حذف</button>
+    <button class="b" onclick="closeDetailModal()">إغلاق</button>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal confirm-modal" id="confirm-modal">
+  <div class="mtit" id="cm-title">⚠️ تأكيد الإجراء</div>
+  <div class="confirm-msg" id="cm-msg"></div>
+  <div class="mfooter">
+    <button class="b red" style="flex:1;justify-content:center;" id="cm-ok" onclick="confirmOk()">تأكيد</button>
+    <button class="b" onclick="closeConfirm()">إلغاء</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"><span id="ti"></span><span id="tm"></span></div>
+<!-- Measure tip -->
+<div id="mtip"></div>
+
+<script>
+// ════════════════════════════════════════════════════
+// 1. MAP SETUP
+// ════════════════════════════════════════════════════
+const VIEW_CENTER = ol.proj.fromLonLat([34.4342, 31.5252]);
+
+const lOSM  = new ol.layer.Tile({ source: new ol.source.OSM({crossOrigin:'anonymous'}), visible:true });
+const lSat  = new ol.layer.Tile({ source: new ol.source.XYZ({ url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', crossOrigin:'anonymous' }), visible:false });
+const lTopo = new ol.layer.Tile({ source: new ol.source.XYZ({ url:'https://tile.opentopomap.org/{z}/{x}/{y}.png', crossOrigin:'anonymous' }), visible:false });
+const vSrc  = new ol.source.Vector();
+const vLyr  = new ol.layer.Vector({ source: vSrc, style: styleEngine });
+
+const map = new ol.Map({
+  target:'map', layers:[lOSM,lSat,lTopo,vLyr],
+  view: new ol.View({ center:VIEW_CENTER, zoom:14, minZoom:2, maxZoom:21 }),
+  controls:[]
+});
+
+// ════════════════════════════════════════════════════
+// 2. STATE
+// ════════════════════════════════════════════════════
+let curMode = '';
+let curInter = null;
+let sketchFeat = null;
+let pendFeat = null;
+let pendMode = '';
+let focusFeat = null;         // feature in popup/detail
+let typeFilter = 'all';
+let confirmCallback = null;
+let featureHistory = [];      // undo stack
+let editingFeatureId = null;  // for edit mode
+
+const $toast = document.getElementById('toast');
+const $mtip  = document.getElementById('mtip');
+const $modeInd = document.getElementById('mode-ind');
+const $modeLbl = document.getElementById('mode-lbl');
+let toastT;
+
+// ════════════════════════════════════════════════════
+// 3. STYLE ENGINE
+// ════════════════════════════════════════════════════
+function styleEngine(feature) {
+  const t = feature.get('spatialType');
+  const g = feature.getGeometry();
+  const gT = g ? g.getType() : '';
+  const selected = feature.get('_selected');
+
+  const selStroke = selected ? new ol.style.Stroke({ color:'#fff', width:3 }) : null;
+
+  if (t === 'damage_node') {
+    const pri = feature.get('priority') || 'متوسطة';
+    const colors = { 'عالية':'rgba(239,68,68,.95)', 'متوسطة':'rgba(245,158,11,.9)', 'منخفضة':'rgba(34,197,94,.9)' };
+    return new ol.style.Style({
+      image: new ol.style.Circle({
+        radius: selected ? 12 : 9,
+        fill: new ol.style.Fill({ color: colors[pri] || 'rgba(239,68,68,.9)' }),
+        stroke: new ol.style.Stroke({ color: selected ? '#fff' : 'rgba(255,255,255,.8)', width: selected ? 3 : 2 })
+      })
+    });
+  }
+  if (t === 'building') {
+    const s = feature.get('buildingStatus') || 'سليم';
+    const C = { 'سليم':['rgba(34,197,94,.22)','#22c55e'], 'متضرر':['rgba(245,158,11,.28)','#f59e0b'], 'مدمر':['rgba(239,68,68,.32)','#ef4444'], 'تحت الإنشاء':['rgba(167,139,250,.22)','#a78bfa'] };
+    const [fill, stroke] = C[s] || C['سليم'];
+    return new ol.style.Style({
+      fill: new ol.style.Fill({ color: fill }),
+      stroke: new ol.style.Stroke({ color: selected ? '#fff' : stroke, width: selected ? 3 : 2.5 })
+    });
+  }
+  if (t === 'road') {
+    const s = feature.get('roadStatus') || 'مفتوح';
+    const color = s === 'مغلق' ? '#ef4444' : s === 'متضرر' ? '#f59e0b' : '#f59e0b';
+    return new ol.style.Style({
+      stroke: new ol.style.Stroke({ color: selected ? '#fff' : color, width: selected ? 6 : 4.5, lineDash: s === 'مغلق' ? [8,5] : undefined })
+    });
+  }
+  if (t === 'infra') {
+    return new ol.style.Style({
+      image: gT === 'Point' ? new ol.style.Circle({ radius:9, fill: new ol.style.Fill({color:'rgba(236,72,153,.85)'}), stroke: new ol.style.Stroke({color:'#fff',width:2}) }) : undefined,
+      fill: gT !== 'Point' ? new ol.style.Fill({color:'rgba(236,72,153,.18)'}) : undefined,
+      stroke: gT !== 'Point' ? new ol.style.Stroke({color: selected?'#fff':'#ec4899', width:2.5}) : undefined,
+    });
+  }
+  if (t === 'zone') {
+    return new ol.style.Style({
+      fill: new ol.style.Fill({color:'rgba(59,130,246,.12)'}),
+      stroke: new ol.style.Stroke({color: selected?'#fff':'#3b82f6', width:2, lineDash:[8,5]})
+    });
+  }
+  if (t === 'measurement') {
+    return new ol.style.Style({
+      fill: gT === 'Polygon' ? new ol.style.Fill({color:'rgba(167,139,250,.1)'}) : undefined,
+      stroke: new ol.style.Stroke({color:'#a78bfa', width:2, lineDash:[5,4]})
+    });
+  }
+  return new ol.style.Style({ stroke: new ol.style.Stroke({color:'#94a3b8',width:2}) });
+}
+
+// ════════════════════════════════════════════════════
+// 4. INTERACTION MANAGEMENT
+// ════════════════════════════════════════════════════
+const modeLabels = {
+  Point:'📍 انقر لتحديد موقع الضرر', Line:'📏 انقر لرسم مسار — نقر مزدوج للإنهاء',
+  Poly:'📐 انقر لتحديد منطقة — نقر مزدوج للإغلاق', Modify:'⬈ اسحب النقاط لتعديل الأشكال',
+  Building:'🏢 ارسم حدود المبنى — نقر مزدوج للإغلاق', Road:'🛣 ارسم محور الطريق — نقر مزدوج للإنهاء',
+  Infra:'🏗 انقر لتحديد عنصر البنية التحتية', Zone:'📌 ارسم حدود المنطقة — نقر مزدوج للإغلاق'
+};
+const modeButtons = { Point:'tb-pt', Line:'tb-ln', Poly:'tb-pl', Modify:'tb-mod', Building:'tb-bld', Road:'tb-rd', Infra:'tb-inf', Zone:'tb-area' };
+
+function clearInter() {
+  if (curInter) { map.removeInteraction(curInter); curInter = null; }
+  map.getInteractions().forEach(i => { if (i instanceof ol.interaction.Draw || i instanceof ol.interaction.Modify) map.removeInteraction(i); });
+  document.querySelectorAll('.tb').forEach(b => b.classList.remove('on'));
+  sketchFeat = null;
+  $modeInd.classList.remove('on');
+  curMode = '';
+}
+
+function activateMode(mode) {
+  clearInter();
+  closeFpop();
+  if (mode === 'None') return;
+  curMode = mode;
+  $modeLbl.textContent = modeLabels[mode] || mode;
+  $modeInd.classList.add('on');
+  if (modeButtons[mode]) document.getElementById(modeButtons[mode])?.classList.add('on');
+
+  if (mode === 'Modify') {
+    curInter = new ol.interaction.Modify({ source: vSrc });
+    map.addInteraction(curInter);
+    curInter.on('modifyend', e => {
+      e.features.forEach(f => {
+        removeLabel(f);
+        if (f.get('spatialType') === 'measurement') f.set('nodeName', calcGeom(f.getGeometry()));
+        buildLabel(f);
+      });
+      sync();
+    });
+    return;
+  }
+
+  const geomTypes = { Point:'Point', Line:'LineString', Poly:'Polygon', Building:'Polygon', Road:'LineString', Infra:'Point', Zone:'Polygon' };
+  const gType = geomTypes[mode] || 'Point';
+  curInter = new ol.interaction.Draw({ source: vSrc, type: gType });
+  map.addInteraction(curInter);
+  curInter.on('drawstart', e => sketchFeat = e.feature);
+  curInter.on('drawend', e => {
+    sketchFeat = null;
+    if (mode === 'Line' || mode === 'Poly') {
+      const val = calcGeom(e.feature.getGeometry());
+      e.feature.setId('meas_'+Date.now());
+      e.feature.setProperties({ spatialType:'measurement', nodeName:val, createdAt:now() });
+      buildLabel(e.feature);
+      featureHistory.push(e.feature.getId());
+      sync(); activateMode('None');
+    } else {
+      pendFeat = e.feature; pendMode = mode;
+      const forms = { Point:buildDmgForm, Building:buildBldForm, Road:buildRoadForm, Infra:buildInfraForm, Zone:buildZoneForm };
+      const titles = { Point:'📍 تسجيل عقدة ضرر', Building:'🏢 توثيق مبنى / منشأة', Road:'🛣 توثيق محور طريق', Infra:'🏗 توثيق عنصر بنية تحتية', Zone:'📌 توثيق منطقة / نطاق' };
+      openModal(titles[mode] || 'توثيق معلم', (forms[mode] || buildDmgForm)());
+    }
+  });
+}
+
+// ════════════════════════════════════════════════════
+// 5. MODAL FORMS
+// ════════════════════════════════════════════════════
+function sp(id, vals, dflt) {
+  return `<div class="spills" id="${id}">${vals.map((v,i)=>`<div class="sp ${i===0&&v===dflt||v===dflt?'on':''}" data-v="${v}" onclick="pickSp('${id}',this)">${v}</div>`).join('')}</div><input type="hidden" id="${id}-val" value="${dflt||vals[0]}">`;
+}
+function pickSp(gId, el) {
+  document.querySelectorAll(`#${gId} .sp`).forEach(x=>x.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById(gId+'-val').value = el.getAttribute('data-v');
+}
+
+function buildDmgForm(d={}) {
+  return `
+  <div class="fg"><label class="lbl">توصيف الضرر / اسم المعلم *</label><input id="f-name" class="inp" value="${d.nodeName||''}" placeholder="مثال: حفرة عميقة، انهيار جدار"></div>
+  <div class="fg"><label class="lbl">الأولوية</label>${sp('f-pri',['عالية','متوسطة','منخفضة'],d.priority||'متوسطة')}</div>
+  <div class="fg"><label class="lbl">الجهة المُبلِّغة</label><input id="f-src" class="inp" value="${d.reportedBy||''}" placeholder="اسم المُبلِّغ أو الجهة"></div>
+  <div class="fg"><label class="lbl">ملاحظات</label><input id="f-notes" class="inp" value="${d.notes||''}" placeholder="وصف إضافي"></div>`;
+}
+function buildBldForm(d={}) {
+  return `
+  <div class="fg"><label class="lbl">اسم المبنى / المنشأة *</label><input id="f-name" class="inp" value="${d.buildingName||''}" placeholder="اسم المبنى"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <div class="fg"><label class="lbl">الرقم الدفتري</label><input id="f-num" class="inp" value="${d.buildingNumber||''}" placeholder="رقم أو كود"></div>
+    <div class="fg"><label class="lbl">عدد الطوابق</label><input id="f-floors" class="inp" type="number" value="${d.buildingFloors||''}" min="1" placeholder="عدد"></div>
+  </div>
+  <div class="fg"><label class="lbl">المالك / الجهة المشرفة</label><input id="f-owner" class="inp" value="${d.buildingOwner||''}" placeholder="اسم المالك"></div>
+  <div class="fg"><label class="lbl">نوع الاستخدام</label>
+    <select id="f-type" class="inp">
+      ${['سكني','تجاري','حكومي','تعليمي','صحي','ديني','صناعي','مختلط'].map(v=>`<option value="${v}" ${v===(d.buildingType||'سكني')?'selected':''}>${v}</option>`).join('')}
+    </select>
+  </div>
+  <div class="fg"><label class="lbl">الحالة الإنشائية</label>${sp('f-bst',['سليم','متضرر','مدمر','تحت الإنشاء'],d.buildingStatus||'سليم')}</div>
+  <div class="fg"><label class="lbl">ملاحظات</label><input id="f-notes" class="inp" value="${d.notes||''}" placeholder="تفاصيل إضافية"></div>`;
+}
+function buildRoadForm(d={}) {
+  return `
+  <div class="fg"><label class="lbl">اسم الشارع / المحور *</label><input id="f-name" class="inp" value="${d.roadName||''}" placeholder="شارع الرشيد، طريق صلاح الدين..."></div>
+  <div class="fg"><label class="lbl">تصنيف الطريق</label>
+    <select id="f-rtype" class="inp">
+      ${['رئيسي','فرعي','ترابي','طوارئ','داخلي'].map(v=>`<option value="${v}" ${v===(d.roadType||'فرعي')?'selected':''}>${v}</option>`).join('')}
+    </select>
+  </div>
+  <div class="fg"><label class="lbl">حالة الطريق</label>${sp('f-rst',['مفتوح','متضرر','مغلق'],d.roadStatus||'مفتوح')}</div>
+  <div class="fg"><label class="lbl">ملاحظات</label><input id="f-notes" class="inp" value="${d.notes||''}" placeholder="تفاصيل عن الطريق"></div>`;
+}
+function buildInfraForm(d={}) {
+  return `
+  <div class="fg"><label class="lbl">اسم العنصر *</label><input id="f-name" class="inp" value="${d.nodeName||''}" placeholder="خزان مياه، محطة كهرباء..."></div>
+  <div class="fg"><label class="lbl">نوع البنية التحتية</label>
+    <select id="f-itype" class="inp">
+      ${['مياه وصرف صحي','كهرباء','اتصالات','وقود','صحة','تعليم','أخرى'].map(v=>`<option value="${v}" ${v===(d.infraType||'مياه وصرف صحي')?'selected':''}>${v}</option>`).join('')}
+    </select>
+  </div>
+  <div class="fg"><label class="lbl">الحالة</label>${sp('f-ist',['يعمل','متضرر','متوقف'],d.infraStatus||'يعمل')}</div>
+  <div class="fg"><label class="lbl">الجهة المشغلة</label><input id="f-owner" class="inp" value="${d.owner||''}" placeholder="الجهة المسؤولة"></div>
+  <div class="fg"><label class="lbl">ملاحظات</label><input id="f-notes" class="inp" value="${d.notes||''}" placeholder=""></div>`;
+}
+function buildZoneForm(d={}) {
+  return `
+  <div class="fg"><label class="lbl">اسم المنطقة *</label><input id="f-name" class="inp" value="${d.nodeName||''}" placeholder="حي الرمال، منطقة العمليات..."></div>
+  <div class="fg"><label class="lbl">نوع المنطقة</label>
+    <select id="f-ztype" class="inp">
+      ${['منطقة عمليات','نطاق أضرار','منطقة آمنة','منطقة محظورة','نقطة تجمع','أخرى'].map(v=>`<option value="${v}" ${v===(d.zoneType||'منطقة عمليات')?'selected':''}>${v}</option>`).join('')}
+    </select>
+  </div>
+  <div class="fg"><label class="lbl">ملاحظات</label><input id="f-notes" class="inp" value="${d.notes||''}" placeholder=""></div>`;
+}
+
+// ════════════════════════════════════════════════════
+// 6. OPEN/CLOSE MODAL
+// ════════════════════════════════════════════════════
+function openModal(title, html) {
+  document.getElementById('mtit').textContent = title;
+  document.getElementById('mform').innerHTML = html;
+  document.getElementById('bk').style.display = 'block';
+  document.getElementById('modal').classList.add('show');
+  setTimeout(() => document.querySelector('#mform .inp')?.focus(), 120);
+}
+function closeModal() {
+  document.getElementById('bk').style.display = 'none';
+  document.getElementById('modal').classList.remove('show');
+  pendFeat = null; editingFeatureId = null;
+}
+function closeBk() {
+  closeModal(); closeDetailModal(); closeConfirm();
+}
+function cancelModal() {
+  if (pendFeat && !editingFeatureId) vSrc.removeFeature(pendFeat);
+  closeModal(); activateMode('None');
+  toast('❌ تم إلغاء العملية', '⚠');
+}
+
+function saveModal() {
+  const nameVal = (document.getElementById('f-name')?.value||'').trim();
+  if (!nameVal) { toast('⚠ الرجاء إدخال الاسم', '⚠'); document.getElementById('f-name')?.focus(); return; }
+
+  if (editingFeatureId) {
+    // EDIT MODE: update existing feature
+    let f = vSrc.getFeatureById(editingFeatureId);
+    if (!f) { closeModal(); return; }
+    applyProps(f, pendMode, nameVal);
+    removeLabel(f); buildLabel(f);
+    sync(); closeModal(); activateMode('None');
+    toast('✅ تم تحديث بيانات المعلم', '✅');
+    return;
+  }
+
+  if (!pendFeat) return;
+  const fid = pendMode.toLowerCase() + '_' + Date.now();
+  pendFeat.setId(fid);
+  applyProps(pendFeat, pendMode, nameVal);
+  buildLabel(pendFeat);
+  featureHistory.push(fid);
+  sync(); closeModal(); activateMode('None');
+  toast('✅ تم حفظ المعلم بنجاح', '✅');
+}
+
+function applyProps(f, mode, nameVal) {
+  const base = { nodeName: nameVal, createdAt: f.get('createdAt') || now(), notes: document.getElementById('f-notes')?.value || '' };
+  if (mode === 'Point') {
+    f.setProperties({ ...base, spatialType:'damage_node', priority: document.getElementById('f-pri-val')?.value||'متوسطة', reportedBy: document.getElementById('f-src')?.value||'' });
+  } else if (mode === 'Building') {
+    f.setProperties({ ...base, spatialType:'building', featureType:'building', buildingName:nameVal, buildingNumber:document.getElementById('f-num')?.value||'', buildingOwner:document.getElementById('f-owner')?.value||'', buildingType:document.getElementById('f-type')?.value||'سكني', buildingStatus:document.getElementById('f-bst-val')?.value||'سليم', buildingFloors:document.getElementById('f-floors')?.value||'' });
+  } else if (mode === 'Road') {
+    const len = ol.sphere.getLength(f.getGeometry());
+    f.setProperties({ ...base, spatialType:'road', featureType:'road', roadName:nameVal, roadType:document.getElementById('f-rtype')?.value||'فرعي', roadStatus:document.getElementById('f-rst-val')?.value||'مفتوح', roadLength: fmtLen(len) });
+  } else if (mode === 'Infra') {
+    f.setProperties({ ...base, spatialType:'infra', infraType:document.getElementById('f-itype')?.value||'أخرى', infraStatus:document.getElementById('f-ist-val')?.value||'يعمل', owner:document.getElementById('f-owner')?.value||'' });
+  } else if (mode === 'Zone') {
+    f.setProperties({ ...base, spatialType:'zone', zoneType:document.getElementById('f-ztype')?.value||'أخرى' });
+  }
+}
+
+// ════════════════════════════════════════════════════
+// 7. DETAIL VIEW
+// ════════════════════════════════════════════════════
+function openDetail(feature) {
+  focusFeat = feature;
+  const p = feature.getProperties();
+  const t = p.spatialType;
+  document.getElementById('dm-title').textContent = p.nodeName || p.buildingName || p.roadName || 'تفاصيل المعلم';
+
+  const rows = [];
+  const row = (l,v) => v && v!=='-' ? rows.push(`<div class="drow"><div class="drow-l">${l}</div><div class="drow-v">${v}</div></div>`) : null;
+  const rowF = (l,v) => v && v!=='-' ? rows.push(`<div class="drow full"><div class="drow-l">${l}</div><div class="drow-v">${v}</div></div>`) : null;
+
+  if (t === 'damage_node') {
+    row('النوع','📍 عقدة ضرر'); row('الأولوية', p.priority); row('المُبلِّغ', p.reportedBy);
+    rowF('التوصيف', p.nodeName); rowF('الملاحظات', p.notes);
+  } else if (t === 'building') {
+    row('النوع','🏢 مبنى / منشأة'); row('الرقم الدفتري', p.buildingNumber); row('المالك', p.buildingOwner);
+    row('الاستخدام', p.buildingType); row('عدد الطوابق', p.buildingFloors); row('الحالة الإنشائية', p.buildingStatus);
+    rowF('ملاحظات', p.notes);
+  } else if (t === 'road') {
+    row('النوع','🛣 محور طريق'); row('تصنيف الطريق', p.roadType); row('الحالة', p.roadStatus); row('الطول', p.roadLength);
+    rowF('ملاحظات', p.notes);
+  } else if (t === 'infra') {
+    row('النوع','🏗 بنية تحتية'); row('تصنيف البنية', p.infraType); row('الحالة', p.infraStatus); row('الجهة', p.owner);
+    rowF('ملاحظات', p.notes);
+  } else if (t === 'zone') {
+    row('النوع','📌 منطقة'); row('تصنيف المنطقة', p.zoneType);
+    rowF('ملاحظات', p.notes);
+  } else {
+    row('النوع','📏 قياس'); row('القيمة', p.nodeName);
+  }
+
+  // geometry info
+  const geom = feature.getGeometry();
+  if (geom) {
+    if (geom.getType()==='LineString') row('الطول', calcGeom(geom));
+    if (geom.getType()==='Polygon')   row('المساحة', calcGeom(geom));
+    // coordinates
+    let coordStr = '';
+    if (geom.getType()==='Point') {
+      const c = ol.proj.toLonLat(geom.getCoordinates());
+      coordStr = c[1].toFixed(6) + '°، ' + c[0].toFixed(6) + '°';
+    }
+    if (coordStr) row('الإحداثيات', coordStr);
+  }
+  row('تاريخ التوثيق', p.createdAt);
+
+  document.getElementById('dm-body').innerHTML = `<div class="detail-grid">${rows.join('')}</div>`;
+  document.getElementById('bk').style.display = 'block';
+  document.getElementById('detail-modal').classList.add('show');
+}
+function closeDetailModal() {
+  document.getElementById('bk').style.display = 'none';
+  document.getElementById('detail-modal').classList.remove('show');
+  focusFeat = null;
+}
+function editFromDetail() {
+  if (!focusFeat) return;
+  closeDetailModal();
+  const p = focusFeat.getProperties();
+  const t = p.spatialType;
+  editingFeatureId = focusFeat.getId() || ol.util.getUid(focusFeat).toString();
+  pendFeat = focusFeat;
+  const modeMap = { damage_node:'Point', building:'Building', road:'Road', infra:'Infra', zone:'Zone' };
+  pendMode = modeMap[t] || 'Point';
+  const forms = { Point:()=>buildDmgForm(p), Building:()=>buildBldForm(p), Road:()=>buildRoadForm(p), Infra:()=>buildInfraForm(p), Zone:()=>buildZoneForm(p) };
+  const titles = { Point:'✏️ تعديل عقدة الضرر', Building:'✏️ تعديل بيانات المبنى', Road:'✏️ تعديل بيانات الطريق', Infra:'✏️ تعديل البنية التحتية', Zone:'✏️ تعديل المنطقة' };
+  openModal(titles[pendMode] || '✏️ تعديل المعلم', (forms[pendMode]||forms.Point)());
+}
+function deleteFromDetail() {
+  if (!focusFeat) return;
+  const name = focusFeat.get('nodeName') || focusFeat.get('buildingName') || 'هذا المعلم';
+  closeDetailModal();
+  showConfirm(`هل تريد حذف "${name}" نهائياً من قاعدة البيانات؟`, () => {
+    removeLabel(focusFeat);
+    vSrc.removeFeature(focusFeat);
+    focusFeat = null;
+    sync(); toast('🗑 تم حذف المعلم', '✅');
+  });
+}
+
+// ════════════════════════════════════════════════════
+// 8. FEATURE POPUP (map click)
+// ════════════════════════════════════════════════════
+const $fpop = document.getElementById('fpop');
+let fpopFeat = null;
+
+map.on('singleclick', e => {
+  if (curMode && curMode !== 'None') return;
+  closeFpop();
+  map.forEachFeatureAtPixel(e.pixel, f => {
+    fpopFeat = f;
+    const p = f.getProperties();
+    const typeNames = { damage_node:'📍 عقدة ضرر', building:'🏢 مبنى', road:'🛣 طريق', infra:'🏗 بنية تحتية', zone:'📌 منطقة', measurement:'📏 قياس' };
+    document.getElementById('fpop-title').textContent = p.nodeName || p.buildingName || p.roadName || typeNames[p.spatialType] || 'معلم';
+    const statusKey = p.buildingStatus || p.roadStatus || p.infraStatus || p.priority || '';
+    const statusLine = statusKey ? `<div class="fpop-row"><span class="fpop-k">الحالة</span><span class="fpop-v">${statusKey}</span></div>` : '';
+    const extraLine = p.buildingOwner ? `<div class="fpop-row"><span class="fpop-k">المالك</span><span class="fpop-v">${p.buildingOwner}</span></div>` : (p.roadLength ? `<div class="fpop-row"><span class="fpop-k">الطول</span><span class="fpop-v">${p.roadLength}</span></div>` : '');
+    document.getElementById('fpop-body').innerHTML = `
+      <div class="fpop-row"><span class="fpop-k">النوع</span><span class="fpop-v">${typeNames[p.spatialType]||'—'}</span></div>
+      ${statusLine}${extraLine}
+      <div class="fpop-row"><span class="fpop-k">التوثيق</span><span class="fpop-v" style="font-size:10.5px;">${p.createdAt||'—'}</span></div>`;
+    const coord = e.coordinate;
+    const pixel = map.getPixelFromCoordinate(coord);
+    $fpop.style.left = (pixel[0] + 12) + 'px';
+    $fpop.style.top  = Math.max(10, pixel[1] - 60) + 'px';
+    $fpop.style.display = 'block';
+    f.set('_selected', true); vLyr.changed();
+    return true;
+  });
+});
+function closeFpop() {
+  $fpop.style.display = 'none';
+  if (fpopFeat) { fpopFeat.set('_selected', false); vLyr.changed(); fpopFeat = null; }
+}
+function fpopZoom() { if (fpopFeat) zoomTo(fpopFeat); closeFpop(); }
+function fpopEdit() { if (fpopFeat) { focusFeat = fpopFeat; closeFpop(); editFromDetail(); } }
+function fpopDelete() {
+  if (!fpopFeat) return;
+  const name = fpopFeat.get('nodeName') || fpopFeat.get('buildingName') || 'هذا المعلم';
+  const f = fpopFeat; closeFpop();
+  showConfirm(`هل تريد حذف "${name}"؟`, () => {
+    removeLabel(f); vSrc.removeFeature(f); sync(); toast('🗑 تم حذف المعلم', '✅');
+  });
+}
+
+// ════════════════════════════════════════════════════
+// 9. TABLE
+// ════════════════════════════════════════════════════
+function updateTable() {
+  const tbody = document.getElementById('tbody');
+  let features = vSrc.getFeatures();
+  if (typeFilter !== 'all') features = features.filter(f => f.get('spatialType') === typeFilter);
+
+  if (!features.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--t3);">📭 لا توجد معالم في قاعدة البيانات</td></tr>`;
+    return;
+  }
+  const tNames = { damage_node:'<span style="color:var(--red)">📍 ضرر</span>', building:'<span style="color:var(--cyan)">🏢 مبنى</span>', road:'<span style="color:var(--amber)">🛣 طريق</span>', infra:'<span style="color:var(--pink)">🏗 بنية</span>', zone:'<span style="color:var(--blue2)">📌 منطقة</span>', measurement:'<span style="color:var(--violet)">📏 قياس</span>' };
+  const chipCls = { 'سليم':'ok','مفتوح':'op','يعمل':'ok','متضرر':'w','مدمر':'bad','مغلق':'bad','متوقف':'bad','تحت الإنشاء':'vio','عالية':'bad','متوسطة':'w','منخفضة':'ok' };
+  tbody.innerHTML = '';
+  features.forEach(f => {
+    const p = f.getProperties();
+    const fId = f.getId() || ol.util.getUid(f).toString();
+    const name  = p.buildingName || p.roadName || p.nodeName || '—';
+    const num   = p.buildingNumber || '—';
+    const owner = p.buildingOwner || p.owner || '—';
+    const st    = p.buildingStatus || p.roadStatus || p.infraStatus || p.priority || '—';
+    const extra = p.roadLength ? p.roadLength : (p.buildingFloors ? p.buildingFloors+' ط' : (p.zoneType || p.infraType || '—'));
+    const cls   = chipCls[st] || 'gy';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${tNames[p.spatialType]||'—'}</td>
+      <td style="font-weight:500;color:var(--t1);max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}</td>
+      <td>${num}</td><td>${owner}</td>
+      <td><span class="chip ${cls}">${st}</span></td>
+      <td style="color:var(--t3)">${extra}</td>
+      <td style="font-size:10.5px;color:var(--t3)">${p.createdAt||'—'}</td>
+      <td><div class="actb">
+        <button class="b sm cyn" onclick="zoomToId('${fId}')" title="عرض">🎯</button>
+        <button class="b sm" onclick="detailById('${fId}')" title="تفاصيل">🔍</button>
+        <button class="b sm red" onclick="deleteById('${fId}')" title="حذف">🗑</button>
+      </div></td>`;
+    tr.addEventListener('dblclick', () => detailById(fId));
+    tbody.appendChild(tr);
+  });
+}
+
+function filterTable(q) {
+  const v = q.toLowerCase();
+  document.querySelectorAll('#tbody tr').forEach(r => r.style.display = r.innerText.toLowerCase().includes(v) ? '' : 'none');
+  // sync search boxes
+  ['tbl-q','feat-q'].forEach(id => { const el = document.getElementById(id); if (el && el.value !== q) el.value = q; });
+}
+
+function setTypeFilter(el, val) {
+  document.querySelectorAll('#type-filter .sp').forEach(x => x.classList.remove('on'));
+  el.classList.add('on');
+  typeFilter = val;
+  updateTable();
+}
+
+function zoomTo(f) {
+  if (!f?.getGeometry()) return;
+  map.getView().fit(f.getGeometry().getExtent(), { duration:1100, padding:[100,100,100,100] });
+  toast(`🎯 ${f.get('nodeName') || f.get('buildingName') || ''}`, '🎯');
+}
+function zoomToId(id) { const f = getFById(id); if (f) zoomTo(f); }
+function detailById(id) { const f = getFById(id); if (f) openDetail(f); }
+function deleteById(id) {
+  const f = getFById(id);
+  if (!f) return;
+  const name = f.get('nodeName') || f.get('buildingName') || 'المعلم';
+  showConfirm(`هل تريد حذف "${name}"؟`, () => { removeLabel(f); vSrc.removeFeature(f); sync(); toast('🗑 تم الحذف', '✅'); });
+}
+function getFById(id) {
+  return vSrc.getFeatureById(id) || vSrc.getFeatures().find(f => ol.util.getUid(f).toString() === id.toString());
+}
+
+// ════════════════════════════════════════════════════
+// 10. STATISTICS
+// ════════════════════════════════════════════════════
+function updateStats() {
+  const fs = vSrc.getFeatures();
+  let dmg=0,bld=0,road=0,infra=0,bOk=0,bDm=0,bDs=0,bCon=0,rLen=0,rClosed=0;
+  fs.forEach(f => {
+    const t = f.get('spatialType');
+    if (t==='damage_node') dmg++;
+    if (t==='building') { bld++; const s=f.get('buildingStatus'); if(s==='سليم')bOk++; else if(s==='متضرر')bDm++; else if(s==='مدمر')bDs++; else if(s==='تحت الإنشاء')bCon++; }
+    if (t==='road') { road++; rLen+=ol.sphere.getLength(f.getGeometry()||new ol.geom.LineString([])); if(f.get('roadStatus')==='مغلق') rClosed++; }
+    if (t==='infra') infra++;
+  });
+  const totalBld = bOk+bDm+bDs+bCon || 1;
+  const dmgPct = bld > 0 ? Math.round((bDm+bDs)/bld*100) : 0;
+
+  setEl('k0', fs.length); setEl('k1', dmg); setEl('k2', bld); setEl('k3', road); setEl('k4', dmgPct+'%');
+  setEl('sc-tok', bOk); setEl('sc-tdm', bDm); setEl('sc-tds', bDs); setEl('sc-tcon', bCon);
+  setEl('sc-rlen', fmtLen(rLen)); setEl('sc-rcl', rClosed); setEl('sc-inf', infra); setEl('sc-dmg', dmg);
+  const setPct = (id,bar,v) => { setEl(id, Math.round(v/totalBld*100)+'%'); document.getElementById(bar).style.width = Math.round(v/totalBld*100)+'%'; };
+  setPct('pct-ok','pb-ok',bOk); setPct('pct-dm','pb-dm',bDm); setPct('pct-ds','pb-ds',bDs);
+  // storage info
+  setEl('storage-info', `💾 ${fs.length} معلم محفوظ محلياً | آخر تحديث: ${new Date().toLocaleTimeString('ar-EG')}`);
+}
+function setEl(id, v) { const e=document.getElementById(id); if(e) e.textContent=v; }
+
+// ════════════════════════════════════════════════════
+// 11. LABELS
+// ════════════════════════════════════════════════════
+function buildLabel(f) {
+  const text = f.get('nodeName') || f.get('buildingName') || f.get('roadName');
+  if (!text) return;
+  removeLabel(f);
+  const el = document.createElement('div'); el.className = 'ml'; el.textContent = text;
+  const geom = f.getGeometry();
+  let pos = [];
+  if (!geom) return;
+  const t = geom.getType();
+  if (t==='Point') pos = geom.getCoordinates();
+  else if (t==='Polygon') pos = geom.getInteriorPoint().getCoordinates();
+  else if (t==='LineString') pos = geom.getCoordinateAt(0.5);
+  if (!pos.length) return;
+  map.addOverlay(new ol.Overlay({ id:'lbl_'+(f.getId()||ol.util.getUid(f)), element:el, position:pos, positioning:'bottom-center', offset:[0,-12] }));
+}
+function removeLabel(f) {
+  const ov = map.getOverlayById('lbl_'+(f.getId()||ol.util.getUid(f)));
+  if (ov) map.removeOverlay(ov);
+}
+
+// ════════════════════════════════════════════════════
+// 12. STORAGE SYNC
+// ════════════════════════════════════════════════════
+function sync() {
+  updateStats(); updateTable();
+  try {
+    const data = new ol.format.GeoJSON().writeFeatures(vSrc.getFeatures(), { featureProjection:'EPSG:3857', dataProjection:'EPSG:4326' });
+    localStorage.setItem('geo_v3', data);
+  } catch(e) { console.error(e); }
+}
+function bootLoad() {
+  try {
+    const c = localStorage.getItem('geo_v3');
+    if (c) {
+      const fs = new ol.format.GeoJSON().readFeatures(c, { dataProjection:'EPSG:4326', featureProjection:'EPSG:3857' });
+      vSrc.addFeatures(fs);
+      fs.forEach(f => buildLabel(f));
+    }
+  } catch(e) { console.error(e); }
+  sync();
+}
+
+// ════════════════════════════════════════════════════
+// 13. UNDO
+// ════════════════════════════════════════════════════
+function undoLastFeature() {
+  if (!featureHistory.length) { toast('⚠ لا يوجد شيء للتراجع عنه', '⚠'); return; }
+  const lastId = featureHistory.pop();
+  const f = getFById(lastId);
+  if (f) { removeLabel(f); vSrc.removeFeature(f); sync(); toast('↩ تم التراجع عن آخر معلم', '✅'); }
+}
+
+// ════════════════════════════════════════════════════
+// 14. LAYERS
+// ════════════════════════════════════════════════════
+function setLayer(k) {
+  lOSM.setVisible(k==='osm'); lSat.setVisible(k==='sat'); lTopo.setVisible(k==='topo');
+  ['osm','sat','topo'].forEach(x => document.getElementById('bl-'+x)?.classList.toggle('on', x===k));
+}
+
+// ════════════════════════════════════════════════════
+// 15. GPS
+// ════════════════════════════════════════════════════
+function locateUser() {
+  if (!navigator.geolocation) { toast('⚠ متصفحك لا يدعم GPS', '⚠'); return; }
+  toast('📡 جاري الاتصال بالأقمار الصناعية...', '🛰');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const c = ol.proj.fromLonLat([pos.coords.longitude, pos.coords.latitude]);
+    const el = document.createElement('div'); el.className = 'locpulse';
+    map.addOverlay(new ol.Overlay({ element:el, position:c, positioning:'center-center' }));
+    map.getView().animate({ center:c, zoom:17, duration:1400 });
+    toast(`🎯 دقة: ±${Math.round(pos.coords.accuracy)}م`, '✅');
+  }, err => toast('⚠ فشل تحديد الموقع: '+err.message, '⚠'), { enableHighAccuracy:true });
+}
+
+// ════════════════════════════════════════════════════
+// 16. GEO SEARCH
+// ════════════════════════════════════════════════════
+let geoDebounce;
+function debounceGeoSearch(v) { clearTimeout(geoDebounce); if (v.length > 2) geoDebounce = setTimeout(() => geoSearch(v), 600); else document.getElementById('geo-results').style.display='none'; }
+async function geoSearch(q) {
+  if (!q || q.length < 3) return;
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5&accept-language=ar`);
+    const data = await r.json();
+    const container = document.getElementById('geo-results');
+    if (!data.length) { container.innerHTML='<div class="geo-result" style="color:var(--t3)">لا توجد نتائج</div>'; container.style.display='block'; return; }
+    container.innerHTML = data.map(d => `<div class="geo-result" onclick="flyTo(${d.lat},${d.lon},'${d.display_name.split(',')[0]}')">${d.display_name.substring(0,60)}${d.display_name.length>60?'...':''}</div>`).join('');
+    container.style.display = 'block';
+  } catch(e) { toast('⚠ فشل البحث الجغرافي', '⚠'); }
+}
+function flyTo(lat, lon, name) {
+  map.getView().animate({ center: ol.proj.fromLonLat([parseFloat(lon), parseFloat(lat)]), zoom:15, duration:1200 });
+  document.getElementById('geo-results').style.display = 'none';
+  toast(`📍 الانتقال إلى: ${name}`, '🗺');
+}
+function goToCoords() {
+  const lat = parseFloat(document.getElementById('coord-lat').value);
+  const lng = parseFloat(document.getElementById('coord-lng').value);
+  if (isNaN(lat)||isNaN(lng)||lat<-90||lat>90||lng<-180||lng>180) { toast('⚠ إحداثيات غير صالحة', '⚠'); return; }
+  map.getView().animate({ center: ol.proj.fromLonLat([lng,lat]), zoom:16, duration:1000 });
+  toast(`📍 ${lat.toFixed(5)}°، ${lng.toFixed(5)}°`, '✅');
+}
+
+// ════════════════════════════════════════════════════
+// 17. FOLD PANELS
+// ════════════════════════════════════════════════════
+function toggleRight() {
+  const p = document.getElementById('sidePanel');
+  const b = document.getElementById('fr');
+  const bp = document.getElementById('bpanel');
+  const off = p.classList.toggle('off');
+  b.textContent = off ? '◀' : '▶';
+  b.style.right = off ? '13px' : '370px';
+  off ? bp.classList.add('wide') : bp.classList.remove('wide');
+}
+function toggleBottom() {
+  const p = document.getElementById('bpanel');
+  const b = document.getElementById('fb2');
+  const off = p.classList.toggle('off');
+  b.textContent = off ? '▲' : '▼';
+  b.style.bottom = off ? '13px' : '228px';
+}
+
+// ════════════════════════════════════════════════════
+// 18. TABS
+// ════════════════════════════════════════════════════
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab===id));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('on', p.id==='tp-'+id));
+}
+
+// ════════════════════════════════════════════════════
+// 19. CLEAR ALL (with confirm)
+// ════════════════════════════════════════════════════
+function confirmClearAll() {
+  showConfirm('هل تريد مسح جميع المعالم الجغرافية نهائياً؟ لا يمكن التراجع عن هذا الإجراء.', () => {
+    vSrc.clear(); map.getOverlays().clear(); featureHistory=[]; sync(); toast('🗑 تم مسح جميع المعالم', '⚠');
+  });
+}
+
+// ════════════════════════════════════════════════════
+// 20. CONFIRM DIALOG
+// ════════════════════════════════════════════════════
+function showConfirm(msg, cb) {
+  confirmCallback = cb;
+  document.getElementById('cm-msg').textContent = msg;
+  document.getElementById('bk').style.display = 'block';
+  document.getElementById('confirm-modal').classList.add('show');
+}
+function confirmOk() { closeConfirm(); if (confirmCallback) { confirmCallback(); confirmCallback=null; } }
+function closeConfirm() { document.getElementById('bk').style.display='none'; document.getElementById('confirm-modal').classList.remove('show'); }
+
+// ════════════════════════════════════════════════════
+// 21. EXPORT FUNCTIONS
+// ════════════════════════════════════════════════════
+function exportGeoJSON() {
+  const fs = vSrc.getFeatures();
+  if (!fs.length) { toast('⚠ لا توجد بيانات للتصدير', '⚠'); return; }
+  const data = new ol.format.GeoJSON().writeFeatures(fs, { featureProjection:'EPSG:3857', dataProjection:'EPSG:4326' });
+  dlFile(data, `GeoResponse_${Date.now()}.geojson`, 'application/json');
+  toast(`📥 تم تصدير ${fs.length} معلم بصيغة GeoJSON`, '✅');
+}
+
+function exportCSV() {
+  const fs = vSrc.getFeatures();
+  if (!fs.length) { toast('⚠ لا توجد بيانات للتصدير', '⚠'); return; }
+  const h = ['النوع','الاسم','الرقم الدفتري','المالك','الحالة','عدد الطوابق','نوع الاستخدام','نوع الطريق','طول الطريق','نوع البنية','نوع المنطقة','الأولوية','الملاحظات','تاريخ الرصد','خط العرض','خط الطول'];
+  const tN = { damage_node:'ضرر', building:'مبنى', road:'طريق', infra:'بنية تحتية', zone:'منطقة', measurement:'قياس' };
+  const rows = fs.map(f => {
+    const p = f.getProperties();
+    let lat='',lon='';
+    const g = f.getGeometry();
+    if (g) {
+      let c;
+      if (g.getType()==='Point') c = ol.proj.toLonLat(g.getCoordinates());
+      else if (g.getType()==='Polygon') c = ol.proj.toLonLat(g.getInteriorPoint().getCoordinates());
+      else if (g.getType()==='LineString') c = ol.proj.toLonLat(g.getCoordinateAt(0.5));
+      if (c) { lat=c[1].toFixed(6); lon=c[0].toFixed(6); }
+    }
+    return [tN[p.spatialType]||p.spatialType,p.buildingName||p.roadName||p.nodeName,p.buildingNumber,p.buildingOwner||p.owner,p.buildingStatus||p.roadStatus||p.infraStatus||p.priority,p.buildingFloors,p.buildingType,p.roadType,p.roadLength,p.infraType,p.zoneType,p.priority,p.notes,p.createdAt,lat,lon].map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',');
+  });
+  dlFile('\uFEFF'+[h.join(','),...rows].join('\n'), `GeoResponse_Data_${Date.now()}.csv`, 'text/csv;charset=utf-8');
+  toast(`📊 تم تصدير ${fs.length} سجل بصيغة CSV`, '✅');
+}
+
+function exportReport() {
+  const fs = vSrc.getFeatures();
+  const count = { total:fs.length, bld:0, road:0, dmg:0, infra:0, bOk:0, bDm:0, bDs:0, rLen:0 };
+  fs.forEach(f => {
+    const t = f.get('spatialType');
+    if (t==='building') { count.bld++; const s=f.get('buildingStatus'); if(s==='سليم')count.bOk++; else if(s==='متضرر')count.bDm++; else if(s==='مدمر')count.bDs++; }
+    if (t==='road') { count.road++; count.rLen+=ol.sphere.getLength(f.getGeometry()||new ol.geom.LineString([])); }
+    if (t==='damage_node') count.dmg++;
+    if (t==='infra') count.infra++;
+  });
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>تقرير GeoResponse Pro</title><style>body{font-family:Arial,sans-serif;background:#f8fafc;color:#1e293b;padding:30px;max-width:900px;margin:0 auto;}h1{color:#2563eb;border-bottom:3px solid #2563eb;padding-bottom:10px;}h2{color:#0891b2;margin-top:24px;}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 0;}.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;text-align:center;}.card .v{font-size:28px;font-weight:700;}.card .l{font-size:12px;color:#64748b;margin-top:4px;}table{width:100%;border-collapse:collapse;margin-top:16px;}th,td{padding:10px;border:1px solid #e2e8f0;font-size:13px;}th{background:#f1f5f9;font-weight:600;}tr:hover{background:#f8fafc;}@media print{body{padding:15px}}</style></head>
+  <body><h1>🌐 تقرير GeoResponse Pro</h1><p style="color:#64748b;">تاريخ التقرير: ${new Date().toLocaleString('ar-EG')}</p>
+  <h2>ملخص إحصائي</h2>
+  <div class="grid"><div class="card"><div class="v" style="color:#2563eb">${count.total}</div><div class="l">إجمالي المعالم</div></div><div class="card"><div class="v" style="color:#06b6d4">${count.bld}</div><div class="l">المباني</div></div><div class="card"><div class="v" style="color:#ef4444">${count.dmg}</div><div class="l">عقد الضرر</div></div><div class="card"><div class="v" style="color:#f59e0b">${count.road}</div><div class="l">الطرق</div></div></div>
+  <h2>تفصيل أضرار المباني</h2>
+  <div class="grid"><div class="card"><div class="v" style="color:#22c55e">${count.bOk}</div><div class="l">سليمة</div></div><div class="card"><div class="v" style="color:#f59e0b">${count.bDm}</div><div class="l">متضررة</div></div><div class="card"><div class="v" style="color:#ef4444">${count.bDs}</div><div class="l">مدمرة</div></div><div class="card"><div class="v" style="color:#64748b">${fmtLen(count.rLen)}</div><div class="l">إجمالي الطرق</div></div></div>
+  <h2>جدول المعالم التفصيلي</h2>
+  <table><thead><tr><th>النوع</th><th>الاسم</th><th>الحالة</th><th>التفاصيل</th><th>التوثيق</th></tr></thead><tbody>
+  ${fs.map(f=>{const p=f.getProperties();const tN={damage_node:'ضرر',building:'مبنى',road:'طريق',infra:'بنية تحتية',zone:'منطقة',measurement:'قياس'};return`<tr><td>${tN[p.spatialType]||''}</td><td>${p.buildingName||p.roadName||p.nodeName||''}</td><td>${p.buildingStatus||p.roadStatus||p.infraStatus||p.priority||''}</td><td>${p.buildingOwner||p.roadLength||p.infraType||''}</td><td>${p.createdAt||''}</td></tr>`;}).join('')}
+  </tbody></table></body></html>`;
+  dlFile(html, `GeoResponse_Report_${Date.now()}.html`, 'text/html;charset=utf-8');
+  toast('📋 تم تصدير تقرير HTML بنجاح', '✅');
+  // استبدل رأس التقرير داخل كود توليد الـ HTML للتصدير:
+`
+<div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 20px;">
+    <h2>تقرير ميداني تفصيلي - منصة حصر الأضرار</h2>
+    <p style="font-size: 1.1rem; color: #555;">إعداد الباحث/المهندس: محمود فرحات (الرقم الجامعي: 120201569)</p>
+    <p>تاريخ استخراج التقرير: ${new Date().toLocaleDateString('ar-EG')}</p>
+</div>
+`
+}
+
+
+// ════════════════════════════════════════════════════
+// 22. IMPORT FUNCTIONS
+// ════════════════════════════════════════════════════
+function importGeoJSON(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const fs = new ol.format.GeoJSON().readFeatures(JSON.parse(ev.target.result), { dataProjection:'EPSG:4326', featureProjection:'EPSG:3857' });
+      if (!fs.length) { toast('⚠ الملف فارغ', '⚠'); return; }
+      fs.forEach(f => {
+        if (!f.getId()) f.setId('imp_'+Date.now()+'_'+Math.random().toString(36).slice(2,5));
+        if (!f.get('spatialType')) { const t=f.getGeometry()?.getType(); if(t==='Point')f.set('spatialType','damage_node'); else if(t==='Polygon')f.set('spatialType','building'); else if(t==='LineString')f.set('spatialType','road'); }
+        if (!f.get('nodeName')) f.set('nodeName', f.get('buildingName')||f.get('roadName')||'معلم مستورد');
+        if (!f.get('createdAt')) f.set('createdAt', now());
+        buildLabel(f);
+      });
+      vSrc.addFeatures(fs);
+      if (fs.length) map.getView().fit(vSrc.getExtent(), { duration:1500, padding:[80,80,80,80] });
+      sync(); toast(`✅ تم استيراد ${fs.length} معلم GeoJSON`, '✅');
+    } catch(err) { toast('❌ خطأ في قراءة ملف GeoJSON', '❌'); }
+    e.target.value='';
+  };
+  reader.readAsText(file);
+}
+
+function importCSV(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const lines = ev.target.result.split('\n').filter(l=>l.trim());
+      if (lines.length < 2) { toast('⚠ ملف CSV فارغ', '⚠'); return; }
+      const headers = lines[0].split(',').map(h => h.replace(/"/g,'').trim());
+      const latIdx = headers.findIndex(h=>h.includes('خط العرض')||h.toLowerCase().includes('lat'));
+      const lonIdx = headers.findIndex(h=>h.includes('خط الطول')||h.toLowerCase().includes('lon'));
+      if (latIdx<0||lonIdx<0) { toast('⚠ لم يُعثر على عمودي الإحداثيات في CSV', '⚠'); return; }
+      let added=0;
+      lines.slice(1).forEach(line => {
+        const cells = line.split(',').map(c=>c.replace(/^"|"$/g,'').trim());
+        const lat = parseFloat(cells[latIdx]), lon = parseFloat(cells[lonIdx]);
+        if (isNaN(lat)||isNaN(lon)) return;
+        const f = new ol.Feature({ geometry: new ol.geom.Point(ol.proj.fromLonLat([lon,lat])) });
+        f.setId('csv_'+Date.now()+'_'+added);
+        f.setProperties({ spatialType:'damage_node', nodeName: cells[1]||'معلم مستورد CSV', priority: cells[11]||'متوسطة', createdAt: cells[13]||now() });
+        buildLabel(f); vSrc.addFeature(f); added++;
+      });
+      if (added) map.getView().fit(vSrc.getExtent(), { duration:1500, padding:[80,80,80,80] });
+      sync(); toast(`✅ تم استيراد ${added} معلم من CSV`, '✅');
+    } catch(err) { console.error(err); toast('❌ خطأ في قراءة ملف CSV', '❌'); }
+    e.target.value='';
+  };
+  reader.readAsText(file);
+}
+
+// ════════════════════════════════════════════════════
+// 23. SNAPSHOT
+// ════════════════════════════════════════════════════
+function captureSnap() {
+  map.once('rendercomplete', () => {
+    const cv = document.createElement('canvas'), sz = map.getSize();
+    cv.width=sz[0]; cv.height=sz[1];
+    const ctx = cv.getContext('2d');
+    document.querySelectorAll('.ol-layer canvas').forEach(c => {
+      if (c.width>0) {
+        ctx.globalAlpha = c.parentNode.style.opacity==='' ? 1 : parseFloat(c.parentNode.style.opacity);
+        const t = c.style.transform; let m=[1,0,0,1,0,0];
+        if (t) { const p=t.match(/^matrix\((.+)\)$/); if(p) m=p[1].split(',').map(Number); }
+        ctx.setTransform(m[0],m[1],m[2],m[3],m[4],m[5]); ctx.drawImage(c,0,0);
+      }
+    });
+    dlFile(cv.toDataURL('image/png'), `GeoSnap_${Date.now()}.png`, 'image/png', true);
+  });
+  map.renderSync(); toast('📸 جاري تصدير اللقطة...', '📸');
+}
+
+// ════════════════════════════════════════════════════
+// 24. UTILITIES
+// ════════════════════════════════════════════════════
+function calcGeom(geom) {
+  if (!geom) return '';
+  if (geom.getType()==='LineString') { const l=ol.sphere.getLength(geom); return fmtLen(l); }
+  if (geom.getType()==='Polygon') { const a=ol.sphere.getArea(geom); return a>1000000?(a/1000000).toFixed(2)+' كم²':Math.round(a)+' م²'; }
+  return '';
+}
+function fmtLen(l) { return l>1000?(l/1000).toFixed(2)+' كم':Math.round(l)+' م'; }
+function now() { return new Date().toLocaleString('ar-EG'); }
+function dlFile(content, name, type, isDataUrl=false) {
+  const a = document.createElement('a');
+  if (isDataUrl) { a.href=content; }
+  else { const blob=new Blob([content],{type}); a.href=URL.createObjectURL(blob); }
+  a.download=name; a.click();
+}
+function toast(msg, icon='⚡') {
+  clearTimeout(toastT);
+  document.getElementById('tm').textContent=msg;
+  document.getElementById('ti').textContent=icon;
+  $toast.style.display='flex';
+  toastT=setTimeout(()=>$toast.style.display='none',4000);
+}
+
+// ════════════════════════════════════════════════════
+// 25. LIVE MEASURE TOOLTIP
+// ════════════════════════════════════════════════════
+map.on('pointermove', e => {
+  if (e.dragging) return;
+  if (sketchFeat) {
+    const val = calcGeom(sketchFeat.getGeometry());
+    $mtip.textContent = val; $mtip.style.display='block';
+    $mtip.style.left=(e.pixel[0]+16)+'px'; $mtip.style.top=(e.pixel[1]+16)+'px';
+  } else $mtip.style.display='none';
+  // change cursor over features
+  const hit = map.hasFeatureAtPixel(e.pixel);
+  map.getTargetElement().style.cursor = (hit && !curMode) ? 'pointer' : '';
+});
+
+// ════════════════════════════════════════════════════
+// 26. EVENTS
+// ════════════════════════════════════════════════════
+vSrc.on('addfeature',    () => { updateStats(); updateTable(); });
+vSrc.on('removefeature', () => { updateStats(); updateTable(); });
+
+window.onload = bootLoad;
+</script>
+</body>
+</html>
+ENDOFFILE
